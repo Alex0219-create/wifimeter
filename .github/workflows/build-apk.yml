@@ -27,12 +27,15 @@ jobs:
           echo "原始碼位置: $D"
           python3 - <<'PY'
           import glob, io
-          for p in glob.glob('**/Report.kt', recursive=True):
+          for p in glob.glob('**/*.kt', recursive=True):
               s = io.open(p, encoding='utf-8').read()
-              s2 = s.replace('fmt.parse(byDay.keys.min())!!',
-                             'fmt.parse(byDay.keys.minOrNull() ?: fmt.format(Date()))!!')
-              if s2 != s:
-                  io.open(p, 'w', encoding='utf-8').write(s2)
+              o = s
+              s = s.replace('fmt.parse(byDay.keys.min())!!',
+                            'fmt.parse(byDay.keys.minOrNull() ?: fmt.format(Date()))!!')
+              s = s.replace('startActivity(Intent.createChooser',
+                            'this@MainActivity.startActivity(Intent.createChooser')
+              if s != o:
+                  io.open(p, 'w', encoding='utf-8').write(s)
                   print('patched', p)
           PY
           echo "=== 2. 準備 Gradle 8.2 ==="
@@ -45,10 +48,10 @@ jobs:
           RC=${PIPESTATUS[0]}
           set -e
           if [ "$RC" -ne 0 ]; then
-            echo "=== 錯誤摘要（同步顯示成 Annotations） ==="
-            grep -E "(^e: |^FAILURE:|^\* What went wrong:|^Execution failed|^> |^Caused by:|error:|Exception|not found|Could not|Unsupported)" /tmp/gradle.log | head -n 12 | while IFS= read -r L; do
+            echo "=== 真正錯誤行 ==="
+            grep -E '^e: |^FAILURE:|^\* What went wrong:|^Execution failed|^> A failure|^Caused by:' /tmp/gradle.log | head -n 20 | while IFS= read -r L; do
               echo "::error::$L"
-              echo "$L"
+              echo "REAL_ERROR: $L"
             done || true
             exit "$RC"
           fi
