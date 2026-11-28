@@ -19,14 +19,10 @@ jobs:
       - name: 定位原始碼並編譯
         run: |
           set -e
-          echo "=== 環境診斷 ==="
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "sdkmanager=$(command -v sdkmanager || echo 找不到)"
-          ls "$ANDROID_HOME/platforms" || true
           echo "=== 1. 解壓原始碼 ==="
           for z in *.zip; do [ -f "$z" ] && echo "解壓 $z" && unzip -qo "$z" -d _unzip; done || true
           F=$(find . -type f -path '*/app/build.gradle' | head -n1)
-          [ -z "$F" ] && { echo "找不到 android-app/app/build.gradle"; exit 1; }
+          [ -z "$F" ] && { echo "::error::找不到 android-app/app/build.gradle"; exit 1; }
           D=$(cd "$(dirname "$(dirname "$F")")" && pwd)
           echo "原始碼位置: $D"
           python3 - <<'PY'
@@ -43,7 +39,19 @@ jobs:
           curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.2-bin.zip
           unzip -q /tmp/gradle.zip -d /tmp
           echo "=== 3. 編譯 ==="
-          cd "$D" && /tmp/gradle-8.2/bin/gradle assembleDebug --no-daemon --stacktrace
+          cd "$D"
+          set +e
+          /tmp/gradle-8.2/bin/gradle assembleDebug --no-daemon 2>&1 | tee /tmp/gradle.log
+          RC=${PIPESTATUS[0]}
+          set -e
+          if [ "$RC" -ne 0 ]; then
+            echo "=== 錯誤摘要（同步顯示成 Annotations） ==="
+            grep -E "(^e: |^FAILURE:|^\* What went wrong:|^Execution failed|^> |^Caused by:|error:|Exception|not found|Could not|Unsupported)" /tmp/gradle.log | head -n 12 | while IFS= read -r L; do
+              echo "::error::$L"
+              echo "$L"
+            done || true
+            exit "$RC"
+          fi
           echo "APK_DIR=$D" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
