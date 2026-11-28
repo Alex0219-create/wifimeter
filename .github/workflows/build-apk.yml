@@ -16,18 +16,25 @@ jobs:
       - name: 定位原始碼並編譯
         run: |
           set -e
-          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          curl -fsSL -o /tmp/cmd.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          unzip -q /tmp/cmd.zip -d /tmp/cmd
-          mv /tmp/cmd/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
-          SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SM" --licenses > /dev/null 2>&1 || true
-          yes | "$SM" "platforms;android-34" "build-tools;34.0.0" "platform-tools" > /dev/null
-          for z in *.zip; do [ -f "$z" ] && unzip -qo "$z" -d _unzip; done || true
+          echo "=== 1. 使用 runner 預裝 Android SDK ==="
+          export ANDROID_HOME=/usr/local/lib/android/sdk
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+          SM=$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")
+          if [ ! -d "$ANDROID_HOME/platforms/android-34" ] || [ ! -d "$ANDROID_HOME/build-tools/34.0.0" ]; then
+            echo "補裝 SDK 34"
+            yes | "$SM" --licenses > /dev/null 2>&1 || true
+            "$SM" "platforms;android-34" "build-tools;34.0.0"
+          else
+            echo "SDK 34 已存在，跳過下載"
+          fi
+          echo "=== 2. 解壓上傳的原始碼 ==="
+          for z in *.zip; do [ -f "$z" ] && echo "解壓 $z" && unzip -qo "$z" -d _unzip; done || true
           F=$(find . -type f -path '*/app/build.gradle' | head -n1)
           [ -z "$F" ] && { echo "找不到 android-app/app/build.gradle"; exit 1; }
           D=$(cd "$(dirname "$(dirname "$F")")" && pwd)
+          echo "原始碼位置: $D"
           python3 - <<'PY'
           import glob, io
           for p in glob.glob('**/Report.kt', recursive=True):
@@ -38,8 +45,10 @@ jobs:
                   io.open(p, 'w', encoding='utf-8').write(s2)
                   print('patched', p)
           PY
+          echo "=== 3. 準備 Gradle 8.2 ==="
           curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.2-bin.zip
           unzip -q /tmp/gradle.zip -d /tmp
+          echo "=== 4. 編譯 ==="
           cd "$D" && /tmp/gradle-8.2/bin/gradle assembleDebug --no-daemon --stacktrace
           echo "APK_DIR=$D" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
