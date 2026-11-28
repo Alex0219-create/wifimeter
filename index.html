@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1420">
+<title>WiFi 用量記錄器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand"><span class="dot"></span><h1>WiFi 用量記錄器</h1></div>
+    <div class="live" id="live">連線中…</div>
+  </header>
+
+  <div class="accountbar">
+    <div class="acc-left">
+      <span>帳戶</span>
+      <select id="accSel" aria-label="切換帳戶"></select>
+      <button id="accAdd" title="新增帳戶">＋</button>
+    </div>
+    <div class="acc-stat" id="accStat">—</div>
+    <p class="acc-note">不論換到哪個 WiFi，用量都累進同一個帳戶，不會分成好幾份。</p>
+  </div>
+
+  <div class="ssidbar">
+    <span>目前網路</span><b id="curSsid">—</b><span id="curIface" class="iface"></span>
+  </div>
+
+  <div class="powersave">
+    <span class="ps-icon">◔</span>
+    <b>省電模式</b>
+    <span id="psText">換 WiFi 才記一次，時長由本機推算</span>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button data-range="today" class="on">今日</button>
+    <button data-range="7d">近 7 天</button>
+    <button data-range="month">本月</button>
+    <button data-range="30d">近 30 天</button>
+    <button data-range="year">今年</button>
+    <button data-range="all">帳戶全部</button>
+  </nav>
+
+  <section class="cards">
+    <div class="card"><span>下載</span><strong id="vRx">—</strong><small id="sRx">累計接收</small></div>
+    <div class="card"><span>上傳</span><strong id="vTx">—</strong><small id="sTx">累計傳送</small></div>
+    <div class="card"><span>連線時長</span><strong id="vSec">—</strong><small id="sSec">總計</small></div>
+  </section>
+
+  <section class="panel">
+    <div class="ptitle">每日趨勢 <em>單位 MB · 藍=下載 橙=上傳</em></div>
+    <div class="chart" id="chart"></div>
+    <div class="legend"><i class="b1"></i>下載 <i class="b2"></i>上傳</div>
+  </section>
+
+  <section class="panel">
+    <div class="ptitle">帳戶裡的 WiFi <em>切換不中斷，全部算同一份</em></div>
+    <div id="ssidList" class="list"></div>
+  </section>
+
+  <section class="panel">
+    <div class="ptitle">裝置 <em>綠點＝現在在線</em></div>
+    <div id="devList" class="list"></div>
+  </section>
+
+  <section class="panel">
+    <div class="ptitle">最近事件</div>
+    <div id="events" class="events"></div>
+  </section>
+
+  <section class="panel tools">
+    <div class="ptitle">工具</div>
+    <a class="btn" id="csvBtn" href="/api/export.csv?range=today" download>下載 CSV 報表</a>
+
+    <div id="androidBox" hidden>
+      <div class="ptitle">本機設定 <em>沒設電腦也能獨立用</em></div>
+      <label class="fld">電腦同步網址（選填）<input id="epInput" class="name" placeholder="http://192.168.1.10:8765" inputmode="url"></label>
+      <label class="fld">採樣策略
+        <select id="modeSel" class="name">
+          <option value="powersave">省電：只靠事件（推薦）</option>
+          <option value="balanced">均衡：加 15 分鐘保底採樣</option>
+        </select>
+      </label>
+      <div class="btnrow">
+        <button class="btn2" id="saveCfg">儲存設定</button>
+        <button class="btn2" id="syncNow">立即同步</button>
+      </div>
+      <p class="tip" id="syncInfo">尚未設定同步</p>
+    </div>
+
+    <div id="browserOnly">
+      <label class="switch"><input type="checkbox" id="hbToggle" checked> 讓這台裝置計入連線時長</label>
+      <input id="devName" class="name" placeholder="裝置名稱" maxlength="32">
+    </div>
+
+    <p class="tip" id="tipText">數據只存放在執行 run.py 的那台電腦，不上傳雲端。</p>
+  </section>
+
+</div>
+<script src="app.js"></script>
+</body>
+</html>

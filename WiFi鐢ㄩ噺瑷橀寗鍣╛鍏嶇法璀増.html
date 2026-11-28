@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1420">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>WiFi 用量記錄器 · 免編譯版</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0f1420;--card:#1a2233;--line:#29344c;--txt:#eef3ff;--dim:#8d9ab5;
+--blue:#5b8cff;--orange:#ffa15c;--green:#46d6a0;--warn:#ffcc66}
+body{background:radial-gradient(1200px 500px at 50% -10%,#1d2b4d,#0f1420 70%);color:var(--txt);
+ font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;
+ min-height:100vh;padding:0 0 44px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:22px 2px 14px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand h1{font-size:18px;font-weight:650;letter-spacing:.3px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--blue);box-shadow:0 0 14px var(--blue)}
+.live{font-size:12px;padding:5px 10px;border-radius:99px;background:rgba(70,214,160,.14);color:var(--green);white-space:nowrap}
+.live.off{background:rgba(255,161,92,.14);color:var(--orange)}
+.banner{background:rgba(255,204,102,.12);border:1px solid rgba(255,204,102,.35);color:var(--warn);
+ border-radius:12px;padding:10px 12px;font-size:12px;margin-bottom:10px;line-height:1.6}
+.accountbar{background:linear-gradient(135deg,rgba(91,140,255,.16),rgba(127,107,255,.09));
+ border:1px solid rgba(91,140,255,.32);border-radius:16px;padding:13px 14px;margin-bottom:10px}
+.acc-left{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+.acc-left select{flex:1;min-width:0;background:#121a29;border:1px solid var(--line);color:var(--txt);
+ border-radius:9px;padding:7px 9px;font-size:14px;font-weight:600;outline:none}
+.acc-left button{background:var(--blue);color:#fff;border:0;border-radius:9px;width:32px;height:32px;font-size:19px;cursor:pointer}
+.acc-stat{font-size:13px;color:#b9c9f5;margin-top:9px;font-weight:600}
+.acc-note{font-size:11px;color:var(--dim);margin-top:3px;line-height:1.6}
+.ssidbar{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--line);
+ border-radius:14px;padding:11px 14px;font-size:13px;color:var(--dim);overflow:hidden;flex-wrap:wrap}
+.ssidbar b{color:var(--txt);font-size:14px}
+.ssidbar select{background:#121a29;border:1px solid var(--line);color:var(--txt);border-radius:8px;
+ padding:5px 8px;font-size:13px;outline:none}
+.powersave{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(70,214,160,.08);
+ border:1px solid rgba(70,214,160,.25);border-radius:12px;padding:10px 12px;margin:10px 0;
+ font-size:11px;color:var(--dim)}
+.powersave b{color:var(--green);font-size:12px}.ps-icon{color:var(--green);font-size:15px}
+.powersave span:last-child{flex:1;min-width:160px;line-height:1.5}
+.tabs{display:flex;gap:7px;overflow-x:auto;padding:14px 0 12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--dim);
+ padding:8px 15px;border-radius:99px;font-size:13px;cursor:pointer}
+.tabs button.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.card{background:linear-gradient(160deg,#1e2942,#182034);border:1px solid var(--line);
+ border-radius:16px;padding:14px 11px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.card span{font-size:12px;color:var(--dim)}
+.card strong{font-size:20px;font-weight:700;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card:nth-child(1) strong{color:#8db0ff}.card:nth-child(3) strong{color:var(--green)}
+.card small{font-size:11px;color:#6f7e9d}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 14px;margin-top:12px}
+.ptitle{font-size:14px;font-weight:650;margin-bottom:12px;display:flex;justify-content:space-between;
+ align-items:baseline;gap:8px;flex-wrap:wrap}
+.ptitle em{font-style:normal;font-size:11px;color:var(--dim);font-weight:400}
+.chart svg{width:100%;height:190px;display:block;overflow:visible}
+.legend{font-size:11px;color:var(--dim);display:flex;align-items:center;gap:6px;margin-top:6px}
+.legend i{width:9px;height:9px;border-radius:2px;display:inline-block;margin-left:8px}
+.legend .b1{background:var(--blue);margin-left:0}.legend .b2{background:var(--orange)}.legend .b3{background:var(--green)}
+.list{display:flex;flex-direction:column;gap:13px}
+.row{border-bottom:1px solid rgba(255,255,255,.05);padding-bottom:11px}
+.row:last-child{border:0;padding-bottom:0}
+.rowtop{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.rowtop b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rowtop span{color:var(--dim);white-space:nowrap;font-size:12px}
+.bar{height:5px;background:#26314a;border-radius:9px;margin:7px 0 5px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--blue),#7f6bff)}
+.sub{font-size:11px;color:#6f7e9d}
+.events{display:flex;flex-direction:column;gap:9px;font-size:12px}
+.ev{display:flex;align-items:center;gap:8px;color:var(--dim);flex-wrap:wrap}
+.ev i{color:var(--green);font-style:normal}.ev b{color:var(--txt);font-weight:500}.ev em{font-style:normal;opacity:.7}
+.empty{color:var(--dim);font-size:13px;padding:8px 0}
+.btn{display:block;text-align:center;background:var(--blue);color:#fff;border:0;text-decoration:none;
+ padding:11px;border-radius:11px;font-size:14px;font-weight:600;width:100%;margin-bottom:10px;cursor:pointer}
+.btn2{flex:1;background:#26314a;color:var(--txt);border:1px solid var(--line);border-radius:10px;
+ padding:10px;font-size:13px;font-weight:600;cursor:pointer}
+.btn2.pri{background:rgba(91,140,255,.22);border-color:rgba(91,140,255,.5)}
+.btnrow{display:flex;gap:9px;margin-bottom:10px}
+.fld{display:block;font-size:12px;color:var(--dim);margin-bottom:10px}
+.name{width:100%;background:#121a29;border:1px solid var(--line);color:var(--txt);border-radius:10px;
+ padding:10px 12px;font-size:13px;outline:none}
+.name:focus{border-color:var(--blue)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tip{font-size:11px;color:#6f7e9d;margin-top:10px;line-height:1.75}
+code{background:#26314a;padding:1px 5px;border-radius:4px}
+details{border-top:1px solid rgba(255,255,255,.07);margin-top:14px;padding-top:12px}
+summary{font-size:13px;font-weight:600;cursor:pointer;color:#b9c9f5}
+details ol{margin:10px 0 0 18px;font-size:12px;color:var(--dim);line-height:1.9}
+textarea{width:100%;background:#121a29;border:1px solid var(--line);color:var(--txt);border-radius:10px;
+ padding:10px;font-size:11px;font-family:monospace;min-height:90px;outline:none}
+hr{border:0;border-top:1px solid rgba(255,255,255,.07);margin:14px 0}
+.tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:5px;background:#26314a;color:var(--dim)}
+@media(max-width:380px){.card strong{font-size:17px}.card{padding:12px 8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand"><span class="dot"></span><h1>WiFi 用量記錄器</h1></div>
+  <div class="live" id="live">單機離線</div>
+</header>
+
+<div class="banner" id="banner" hidden></div>
+
+<div class="accountbar">
+  <div class="acc-left">
+    <span>帳戶</span>
+    <select id="accSel" aria-label="切換帳戶"></select>
+    <button id="accAdd" title="新增帳戶">＋</button>
+  </div>
+  <div class="acc-stat" id="accStat">—</div>
+  <p class="acc-note">換幾個 WiFi、換幾個標籤，全部累進同一個帳戶，不會拆成好幾份。</p>
+</div>
+
+<div class="ssidbar">
+  <span>目前標籤</span>
+  <select id="labelSel" aria-label="切換網路標籤"></select>
+  <b id="curState">—</b>
+  <span class="tag">瀏覽器讀不到 SSID，用標籤代替</span>
+</div>
+
+<div class="powersave">
+  <span class="ps-icon">◔</span><b>零請求 · 最省電</b>
+  <span>只在本機記時間點；頁面關掉後不算背景時長，也完全不發任何網路請求。</span>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button data-range="today" class="on">今日</button>
+  <button data-range="7d">近 7 天</button>
+  <button data-range="month">本月</button>
+  <button data-range="30d">近 30 天</button>
+  <button data-range="year">今年</button>
+  <button data-range="all">帳戶全部</button>
+</nav>
+
+<section class="cards">
+  <div class="card"><span>下載</span><strong id="vRx">—</strong><small id="sRx">需抄表</small></div>
+  <div class="card"><span>上傳</span><strong id="vTx">—</strong><small id="sTx">需抄表</small></div>
+  <div class="card"><span>連線時長</span><strong id="vSec">—</strong><small id="sSec">自動記錄</small></div>
+</section>
+
+<section class="panel">
+  <div class="ptitle"><span id="chartTitle">每日連線</span><em id="chartUnit">分鐘</em></div>
+  <div class="chart" id="chart"></div>
+  <div class="legend" id="legend"></div>
+</section>
+
+<section class="panel">
+  <div class="ptitle">帳戶裡的網路 <em>切換不中斷，全部算同一份</em></div>
+  <div id="list" class="list"></div>
+</section>
+
+<section class="panel">
+  <div class="ptitle">最近事件</div>
+  <div id="events" class="events"></div>
+</section>
+
+<section class="panel tools">
+  <div class="ptitle">抄表（差量法）<em>從系統設定抄累計值，自動算這段用了多少</em></div>
+  <div class="two">
+    <label class="fld">累計下載 MB<input class="name" id="cumRx" type="number" min="0" step="0.01" inputmode="decimal" placeholder="例：1250.5"></label>
+    <label class="fld">累計上傳 MB<input class="name" id="cumTx" type="number" min="0" step="0.01" inputmode="decimal" placeholder="可留空"></label>
+  </div>
+  <button class="btn" id="btnMeter">記一筆差量</button>
+  <div class="two">
+    <label class="fld">直接補登下載 MB<input class="name" id="addRx" type="number" min="0" step="0.01" inputmode="decimal" placeholder="選用"></label>
+    <label class="fld">直接補登上傳 MB<input class="name" id="addTx" type="number" min="0" step="0.01" inputmode="decimal" placeholder="選用"></label>
+  </div>
+  <button class="btn2" id="btnAdd" style="width:100%;margin-bottom:14px">補登這段用量</button>
+  <p class="tip" id="meterTip">還沒抄過表。到 Android「設定 → 連線／網路 → 數據使用量 → Wi-Fi 數據使用量」抄累計值，下次再抄一次，中間差額就會自動記進來。</p>
+
+  <hr>
+  <div class="ptitle">工具</div>
+  <a class="btn" id="csvBtn" href="#" download="wifi_report.csv">下載 CSV 報表</a>
+  <div class="btnrow">
+    <button class="btn2 pri" id="btnBackup">匯出 JSON 備份</button>
+    <button class="btn2" id="btnRestore">還原備份</button>
+  </div>
+  <input type="file" id="fileRestore" accept="application/json,.json" hidden>
+  <button class="btn2" id="btnShowBackup" style="width:100%;margin-bottom:10px">顯示備份文字（可長按複製）</button>
+  <textarea id="backupText" readonly hidden placeholder="備份內容會出現在這裡"></textarea>
+
+  <details>
+    <summary>怎麼用 / 有什麼限制</summary>
+    <ol>
+      <li>把這個 <code>.html</code> 檔存到手機，用 Chrome 開啟 → 選單「加到主畫面」，就像一個 App。</li>
+      <li>完全離線：沒有伺服器、沒有 CDN、沒有帳號、沒有一個網路請求。</li>
+      <li><b>連線時長自動記</b>：開著頁面就累計；換標籤不中斷；15 分鐘沒動靜自動視為離線。</li>
+      <li><b>流量要手動抄</b>：瀏覽器沙箱讀不到網卡位元組，這是系統限制。用「抄表差量」或直接補登，來源會標清楚。</li>
+      <li><b>頁面沒開的期間不算時長</b>：瀏覽器不允許背景喚醒，這是免編譯換來的省電。想 24 小時自動記，就需要編譯版 App。</li>
+      <li>資料存在瀏覽器本機。清快取／換瀏覽器會不見，請定期「匯出 JSON 備份」。</li>
+      <li>所有標籤都進同一個帳戶；可點「＋」另開「出差」等第二帳戶。</li>
+    </ol>
+  </details>
+</section>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   純邏輯區（可在 node 裡單獨測試，不碰 DOM）
+   ============================================================ */
+var MB = 1048576;
+var IDLE_AFTER = 900;
+var LABELS = ['家裡','公司','咖啡廳','其他'];
+
+function fmtB(n){
+  n = Number(n||0);
+  if(n <= 0) return '0 B';
+  var u=['B','KB','MB','GB','TB'], i=0;
+  while(n>=1024 && i<u.length-1){ n/=1024; i++; }
+  return (n>=100?n.toFixed(0):n>=10?n.toFixed(1):n.toFixed(2))+' '+u[i];
+}
+function fmtS(s){
+  s=Math.round(s||0);
+  if(s<60) return s+' 秒';
+  var h=Math.floor(s/3600), m=Math.floor((s%3600)/60);
+  return h? h+' 時 '+m+' 分' : m+' 分';
+}
+function dayOf(ts){
+  var d=new Date(ts*1000);
+  function p(x){return (x<10?'0':'')+x;}
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+}
+function startTs(range, now){
+  var d=new Date(now*1000);
+  if(range==='all') return 0;
+  d.setHours(0,0,0,0);
+  if(range==='month') d.setDate(1);
+  else if(range==='year'){ d.setMonth(0); d.setDate(1); }
+  else if(range==='7d') d.setDate(d.getDate()-6);
+  else if(range==='30d') d.setDate(d.getDate()-29);
+  return Math.floor(d.getTime()/1000);
+}
+function uid(){ return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+function newDb(){
+  return {
+    version:3, accounts:[{id:'default',name:'我的帳戶',created:Math.floor(Date.now()/1000)}],
+    active:'default', records:[], events:[],
+    state:{online:false,label:'家裡',since:0,lastSeen:0},
+    meterLast:null, lastNet:null
+  };
+}
+
+/** 時長懶結算：補上 since→now，最多 IDLE_AFTER；逾時自動離線 */
+function accrue(db, now, idle){
+  idle = idle || IDLE_AFTER;
+  var st=db.state, added=0;
+  if(!st.online || !st.since) { st.since=now; return 0; }
+  var gap=Math.max(0, now-st.since);
+  if(gap<=0) return 0;
+  var capped=Math.min(gap,idle);
+  if(capped>0){
+    db.records.push({id:uid(),ts:st.since,day:dayOf(st.since),label:st.label,
+                     rx:0,tx:0,sec:capped,account:db.active,src:'自動時長'});
+    added=capped;
+  }
+  if(gap>idle){
+    st.online=false; st.since=now;
+    db.events.push({id:uid(),ts:now,kind:'auto_offline',ssid:st.label,note:'逾時自動離線',account:db.active});
+  } else {
+    st.since=now;
+  }
+  st.lastSeen=now;
+  return added;
+}
+
+/** 換標籤：先結算前一段，不寫 disconnect，時長連續 */
+function changeLabel(db, next, now){
+  accrue(db,now);
+  var prev=db.state.label;
+  if(prev!==next){
+    db.events.push({id:uid(),ts:now,kind:'ssid_change',ssid:next,
+                    note:prev+' → '+next,account:db.active});
+  }
+  db.state.label=next;
+  db.state.online=true;
+  db.state.since=now;
+  db.state.lastSeen=now;
+}
+function connect(db, now, note){
+  accrue(db,now);
+  var was=db.state.online;
+  db.state.online=true; db.state.since=now; db.state.lastSeen=now;
+  if(!was) db.events.push({id:uid(),ts:now,kind:'connect',ssid:db.state.label,
+                           note:note||'連上',account:db.active});
+}
+function disconnect(db, now, note){
+  accrue(db,now);
+  if(db.state.online) db.events.push({id:uid(),ts:now,kind:'disconnect',ssid:db.state.label,
+                                      note:note||'離開',account:db.active});
+  db.state.online=false; db.state.since=now; db.state.lastSeen=now;
+}
+
+/** 抄表差量：用系統累計值相減，重複抄同一個值會得到 0 */
+function meterDelta(db, rxMB, txMB, now){
+  var prev=db.meterLast, dr=0, dt=0;
+  if(prev){
+    dr=Math.max(0, rxMB-prev.rx);
+    var curTx = (txMB===null||txMB===undefined||isNaN(txMB)) ? prev.tx : txMB;
+    dt=Math.max(0, curTx-prev.tx);
+  }
+  db.meterLast={rx:rxMB, tx:(txMB===null||txMB===undefined||isNaN(txMB))?(prev?prev.tx:0):txMB, ts:now};
+  if(dr>0||dt>0) addTraffic(db, dr*MB, dt*MB, now, '抄表差量');
+  return {rx:dr,tx:dt};
+}
+function addTraffic(db, rx, tx, now, src){
+  db.records.push({id:uid(),ts:now,day:dayOf(now),label:db.state.label,
+                   rx:rx,tx:tx,sec:0,account:db.active,src:src||'手動補登'});
+}
+
+/** 同日同標籤同來源合併，避免 records 無限變長 */
+function compact(db){
+  var m=new Map();
+  db.records.forEach(function(r){
+    var k=r.day+'|'+r.label+'|'+r.src+'|'+r.account;
+    var a=m.get(k);
+    if(!a){ a={ts:r.ts,day:r.day,label:r.label,rx:0,tx:0,sec:0,account:r.account,src:r.src}; m.set(k,a); }
+    a.rx+=r.rx; a.tx+=r.tx; a.sec+=r.sec; a.ts=Math.min(a.ts,r.ts);
+  });
+  db.records=Array.from(m.values());
+}
+
+function aggregate(db, range, now){
+  var start=startTs(range,now), acc=db.active;
+  var byLabel={}, byDay={}, tRx=0,tTx=0,tSec=0;
+  var firstDay=null;
+  db.records.forEach(function(r){
+    if(r.account!==acc || r.ts<start) return;
+    var L=byLabel[r.label]||(byLabel[r.label]={label:r.label,rx:0,tx:0,sec:0});
+    L.rx+=r.rx; L.tx+=r.tx; L.sec+=r.sec;
+    var D=byDay[r.day]||(byDay[r.day]={day:r.day,rx:0,tx:0,sec:0});
+    D.rx+=r.rx; D.tx+=r.tx; D.sec+=r.sec;
+    tRx+=r.rx; tTx+=r.tx; tSec+=r.sec;
+    if(firstDay===null||r.day<firstDay) firstDay=r.day;
+  });
+  var labels=Object.keys(byLabel).map(function(k){return byLabel[k];})
+    .sort(function(a,b){return (b.rx+b.tx)-(a.rx+a.tx)||b.sec-a.sec;});
+  // 補齊連續日期
+  var daily=[], cur;
+  if(range==='all' && firstDay){
+    var p=firstDay.split('-'); cur=new Date(+p[0],+p[1]-1,+p[2]);
+  } else { cur=new Date(start*1000); }
+  var end=new Date(now*1000), guard=0;
+  end.setHours(0,0,0,0);
+  while(cur<=end && guard++<800){
+    var k=dayOf(Math.floor(cur.getTime()/1000));
+    daily.push(byDay[k]||{day:k,rx:0,tx:0,sec:0});
+    cur.setDate(cur.getDate()+1);
+  }
+  var switches=0, ssids={};
+  db.events.forEach(function(e){
+    if(e.account!==acc) return;
+    if(e.kind==='ssid_change') switches++;
+    if(e.ssid) ssids[e.ssid]=1;
+  });
+  db.records.forEach(function(r){ if(r.account===acc) ssids[r.label]=1; });
+  var allRx=0,allTx=0,allSec=0,days={};
+  db.records.forEach(function(r){
+    if(r.account!==acc) return;
+    allRx+=r.rx; allTx+=r.tx; allSec+=r.sec; days[r.day]=1;
+  });
+  return {
+    range:range, totals:{rx:tRx,tx:tTx,sec:tSec,total:tRx+tTx},
+    byLabel:labels, daily:daily, hasTraffic:(tRx+tTx)>0,
+    account:{id:acc,name:(db.accounts.filter(function(a){return a.id===acc;})[0]||{}).name||acc,
+             rx:allRx,tx:allTx,sec:allSec,total:allRx+allTx,
+             ssids:Object.keys(ssids).length,switches:switches,days:Object.keys(days).length},
+    events:db.events.filter(function(e){return e.account===acc;}).slice().reverse().slice(0,8)
+  };
+}
+
+function toCsv(db, range, now){
+  var a=aggregate(db,range,now), s='\ufeff';
+  s+='帳戶,'+a.account.name+',區間,'+range+'\n';
+  s+='帳戶累計(MB),'+(a.account.total/MB).toFixed(2)+',用過的標籤,'+a.account.ssids+',切換次數,'+a.account.switches+'\n\n';
+  s+='日期,網路標籤,下載(MB),上傳(MB),合計(MB),連線(分鐘),來源\n';
+  var tr=0,tt=0,ts=0, srcMap={};
+  var start=startTs(range,now);
+  var grid={};
+  db.records.forEach(function(r){
+    if(r.account!==db.active||r.ts<start) return;
+    var k=r.day+'|'+r.label;
+    var g=grid[k]||(grid[k]={day:r.day,label:r.label,rx:0,tx:0,sec:0});
+    g.rx+=r.rx; g.tx+=r.tx; g.sec+=r.sec;
+    srcMap[k]=srcMap[k]||new Set(); srcMap[k].add(r.src);
+  });
+  Object.keys(grid).sort().forEach(function(k){
+    var g=grid[k];
+    var srcs=Array.from(srcMap[k]||[]).join(' / ');
+    s+=g.day+','+g.label+','+(g.rx/MB).toFixed(2)+','+(g.tx/MB).toFixed(2)+','+
+       ((g.rx+g.tx)/MB).toFixed(2)+','+(g.sec/60).toFixed(1)+','+srcs+'\n';
+    tr+=g.rx; tt+=g.tx; ts+=g.sec;
+  });
+  s+='合計,,'+(tr/MB).toFixed(2)+','+(tt/MB).toFixed(2)+','+((tr+tt)/MB).toFixed(2)+','+(ts/60).toFixed(1)+',\n';
+  return s;
+}
+
+var API={fmtB:fmtB,fmtS:fmtS,dayOf:dayOf,startTs:startTs,newDb:newDb,
+  accrue:accrue,changeLabel:changeLabel,connect:connect,disconnect:disconnect,
+  meterDelta:meterDelta,addTraffic:addTraffic,compact:compact,
+  aggregate:aggregate,toCsv:toCsv,LABELS:LABELS,IDLE_AFTER:IDLE_AFTER,MB:MB};
+if(typeof window!=='undefined') window.WM=API;
+
+/* ============================================================
+   UI 區
+   ============================================================ */
+if(typeof document==='undefined' || !document.querySelector ||
+   (typeof window!=='undefined' && window.__WM_TEST__)) return;
+
+var $=function(s){return document.querySelector(s);};
+var KEY='wm_standalone_v3';
+var storeOK=true, db=null, range='today', timer=null;
+
+function loadDb(){
+  try{
+    var raw=localStorage.getItem(KEY);
+    db = raw? JSON.parse(raw) : API.newDb();
+    // 還原 Set 不需要（備份已是純 JSON）；補齊舊缺欄
+    if(!db.accounts) db.accounts=API.newDb().accounts;
+    if(!db.records) db.records=[];
+    if(!db.events) db.events=[];
+    if(!db.state) db.state=API.newDb().state;
+    if(!db.active) db.active='default';
+  }catch(e){ storeOK=false; db=API.newDb(); }
+}
+function saveDb(){
+  API.compact(db);
+  if(!storeOK) return;
+  try{ localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch(e){
+    storeOK=false;
+    $('#banner').hidden=false;
+    $('#banner').textContent='瀏覽器不允許本頁存檔，資料只留在這一分頁。請立刻點「匯出 JSON 備份」保存。';
+  }
+}
+function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function nowSec(){ return Math.floor(Date.now()/1000); }
+
+function backupText(){ return JSON.stringify(db); }
+function download(name, text, type){
+  try{
+    var b=new Blob([text],{type:type||'text/plain;charset=utf-8'});
+    var u=URL.createObjectURL(b), a=document.createElement('a');
+    a.href=u; a.download=name; document.body.appendChild(a); a.click();
+    setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(u); },500);
+    return true;
+  }catch(e){ return false; }
+}
+
+function drawChart(a){
+  var daily=a.daily, mode=a.hasTraffic?'mb':'min';
+  $('#chartTitle').textContent = mode==='mb'?'每日流量':'每日連線';
+  $('#chartUnit').textContent = mode==='mb'?'單位 MB · 藍=下載 橙=上傳':'單位 分鐘 · 綠=連線時長';
+  $('#legend').innerHTML = mode==='mb'
+    ? '<i class="b1"></i>下載 <i class="b2"></i>上傳'
+    : '<i class="b3"></i>連線時長';
+  var W=700,H=210,pad=10,n=Math.max(daily.length,1);
+  var val=function(d){ return mode==='mb' ? (d.rx+d.tx)/API.MB : d.sec/60; };
+  var max=Math.max(1,...daily.map(val));
+  var step=(W-pad*2)/n, bw=Math.max(1.5,Math.min(26,step-2)), sc=(H-34)/max;
+  var bars='',labels='';
+  daily.forEach(function(r,i){
+    var x=pad+i*step+(step-bw)/2;
+    if(mode==='mb'){
+      var h1=r.rx/API.MB*sc, h2=r.tx/API.MB*sc;
+      bars+='<rect x="'+x.toFixed(1)+'" y="'+(H-22-h1).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(0,h1).toFixed(1)+'" rx="1.5" fill="#5b8cff"><title>'+esc(r.day)+' 下載 '+(r.rx/API.MB).toFixed(1)+' MB</title></rect>';
+      bars+='<rect x="'+x.toFixed(1)+'" y="'+(H-22-h1-h2).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(0,h2).toFixed(1)+'" rx="1.5" fill="#ffa15c"><title>'+esc(r.day)+' 上傳 '+(r.tx/API.MB).toFixed(1)+' MB</title></rect>';
+    } else {
+      var h=r.sec/60*sc;
+      bars+='<rect x="'+x.toFixed(1)+'" y="'+(H-22-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(0,h).toFixed(1)+'" rx="1.5" fill="#46d6a0"><title>'+esc(r.day)+' '+Math.round(r.sec/60)+' 分鐘</title></rect>';
+    }
+    var every=Math.max(1,Math.ceil(n/6));
+    if(i===0||i===n-1||i%every===0)
+      labels+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" fill="#7d8aa5" font-size="10">'+esc(r.day.slice(5))+'</text>';
+  });
+  $('#chart').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="每日趨勢">'+
+    '<line x1="'+pad+'" y1="'+(H-22)+'" x2="'+(W-pad)+'" y2="'+(H-22)+'" stroke="#2b3550" stroke-width="1"/>'+bars+labels+'</svg>';
+}
+
+function render(){
+  var now=nowSec();
+  API.accrue(db,now);
+  saveDb();
+  var a=API.aggregate(db,range,now);
+  var t=a.totals, ac=a.account;
+  $('#vRx').textContent = a.hasTraffic? API.fmtB(t.rx) : '—';
+  $('#vTx').textContent = a.hasTraffic? API.fmtB(t.tx) : '—';
+  $('#vSec').textContent = API.fmtS(t.sec);
+  $('#sRx').textContent = a.hasTraffic? ('↓ 佔 '+(t.total?Math.round(t.rx/t.total*100):0)+'%') : '需抄表';
+  $('#sTx').textContent = a.hasTraffic? ('↑ 佔 '+(t.total?Math.round(t.tx/t.total*100):0)+'%') : '需抄表';
+  $('#sSec').textContent = '共 '+a.daily.length+' 天 · 自動';
+  $('#accStat').textContent = ac.ssids+' 個標籤 · 切換 '+ac.switches+' 次 · 累計 '+API.fmtB(ac.total)+' · '+ac.days+' 天';
+
+  var sel=$('#accSel');
+  sel.innerHTML=db.accounts.map(function(x){
+    return '<option value="'+esc(x.id)+'"'+(x.id===db.active?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('');
+  var ls=$('#labelSel');
+  ls.innerHTML=API.LABELS.map(function(x){
+    return '<option value="'+esc(x)+'"'+(x===db.state.label?' selected':'')+'>'+esc(x)+'</option>'; }).join('');
+  $('#curState').textContent = db.state.online? '● 連線中' : '○ 未連線';
+  $('#curState').style.color = db.state.online? 'var(--green)':'var(--dim)';
+  $('#live').textContent = navigator.onLine? '單機離線' : '離線也能記';
+  $('#live').className = 'live' + (navigator.onLine?'':' off');
+
+  drawChart(a);
+
+  var max=Math.max(1,...a.byLabel.map(function(x){return x.rx+x.tx+x.sec/60;}));
+  $('#list').innerHTML = a.byLabel.length ? a.byLabel.map(function(x){
+    var w=(x.rx+x.tx+x.sec/60)/max*100;
+    var traffic=(x.rx+x.tx)>0? ('↓ '+API.fmtB(x.rx)+'　↑ '+API.fmtB(x.tx)) : '流量：尚未抄表';
+    return '<div class="row"><div class="rowtop"><b>'+esc(x.label)+'</b><span>'+
+      (a.hasTraffic?API.fmtB(x.rx+x.tx):'—')+' · '+API.fmtS(x.sec)+'</span></div>'+
+      '<div class="bar"><i style="width:'+w+'%"></i></div><div class="sub">'+traffic+'</div></div>';
+  }).join('') : '<div class="empty">這個時段還沒有紀錄。先開著頁面累計連線時長，或用「抄表」補一筆流量。</div>';
+
+  $('#events').innerHTML = a.events.length ? a.events.map(function(e){
+    var tm=new Date(e.ts*1000).toLocaleString('zh-Hant',{hour12:false});
+    var icon=e.kind==='connect'?'●':e.kind==='disconnect'?'○':e.kind==='ssid_change'?'⇄':'!';
+    var txt=e.kind==='ssid_change'?'換標籤':e.kind==='auto_offline'?'逾時離線':(e.note||e.kind);
+    return '<div class="ev"><i>'+icon+'</i><span>'+esc(tm)+'</span><b>'+esc(e.ssid)+'</b><em>'+esc(txt)+'</em></div>';
+  }).join('') : '<div class="empty">尚無事件</div>';
+
+  var ml=db.meterLast;
+  $('#meterTip').textContent = ml
+    ? '上次抄表：下載 '+ml.rx.toFixed(2)+' MB / 上傳 '+ml.tx.toFixed(2)+' MB（'+new Date(ml.ts*1000).toLocaleString('zh-Hant',{hour12:false})+'）。再抄一次就會自動算差額。'
+    : '還沒抄過表。到 Android「設定 → 連線／網路 → 數據使用量 → Wi-Fi 數據使用量」抄累計值，下次再抄一次，中間差額就會自動記進來。';
+  $('#csvBtn').setAttribute('href','#');
+}
+
+function setRange(r){
+  range=r;
+  document.querySelectorAll('#tabs button').forEach(function(b){ b.classList.toggle('on',b.dataset.range===r); });
+  render();
+}
+
+// ---- 事件綁定 ----
+document.querySelectorAll('#tabs button').forEach(function(b){
+  b.addEventListener('click',function(){ setRange(b.dataset.range); }); });
+$('#accSel').addEventListener('change',function(e){ db.active=e.target.value; saveDb(); render(); });
+$('#accAdd').addEventListener('click',function(){
+  var v=prompt('新帳戶名稱（例如：出差）');
+  if(!v||!v.trim()) return;
+  var id='acc_'+Date.now().toString(36);
+  db.accounts.push({id:id,name:v.trim(),created:nowSec()});
+  db.active=id; saveDb(); render();
+});
+$('#labelSel').addEventListener('change',function(e){
+  API.changeLabel(db,e.target.value,nowSec()); saveDb(); render();
+});
+$('#btnMeter').addEventListener('click',function(){
+  var rx=parseFloat($('#cumRx').value);
+  var tx=$('#cumTx').value===''?null:parseFloat($('#cumTx').value);
+  if(isNaN(rx)||rx<0){ alert('請填累計下載 MB（從系統設定抄的數字）'); return; }
+  var d=API.meterDelta(db,rx,tx,nowSec());
+  saveDb(); render();
+  $('#cumRx').value=''; $('#cumTx').value='';
+  alert(db.meterLast && d.rx===0 && d.tx===0 ? '這次和上次一樣，差額 0，沒有記入。' :
+        '已記入：下載 '+d.rx.toFixed(2)+' MB、上傳 '+d.tx.toFixed(2)+' MB');
+});
+$('#btnAdd').addEventListener('click',function(){
+  var rx=parseFloat($('#addRx').value)||0, tx=parseFloat($('#addTx').value)||0;
+  if(rx<=0&&tx<=0){ alert('請至少填一個數字'); return; }
+  API.addTraffic(db,rx*API.MB,tx*API.MB,nowSec(),'手動補登');
+  saveDb(); render(); $('#addRx').value=''; $('#addTx').value='';
+});
+$('#csvBtn').addEventListener('click',function(e){
+  e.preventDefault();
+  if(!download('wifi_'+range+'.csv', API.toCsv(db,range,nowSec()),'text/csv;charset=utf-8')){
+    $('#backupText').hidden=false;
+    $('#backupText').value=API.toCsv(db,range,nowSec());
+    alert('瀏覽器不允許直接下載，CSV 已顯示在下方，可長按複製。');
+  }
+});
+$('#btnBackup').addEventListener('click',function(){
+  if(!download('wifi_backup.json',backupText(),'application/json')){
+    $('#backupText').hidden=false; $('#backupText').value=backupText();
+  }
+});
+$('#btnShowBackup').addEventListener('click',function(){
+  var t=$('#backupText'); t.hidden=!t.hidden; if(!t.hidden) t.value=backupText();
+});
+$('#btnRestore').addEventListener('click',function(){ $('#fileRestore').click(); });
+$('#fileRestore').addEventListener('change',function(e){
+  var f=e.target.files&&e.target.files[0]; if(!f) return;
+  var fr=new FileReader();
+  fr.onload=function(){
+    try{
+      var o=JSON.parse(fr.result);
+      if(!o.records||!o.accounts) throw new Error('格式不對');
+      db=o; saveDb(); render(); alert('還原完成');
+    }catch(err){ alert('還原失敗：'+err.message); }
+  };
+  fr.readAsText(f,'utf-8'); e.target.value='';
+});
+
+// ---- 省電：只在事件發生時記時間點，背景零請求 ----
+function onVisible(){
+  if(document.visibilityState==='visible'){
+    API.connect(db,nowSec(),'回到前景');
+    saveDb(); render(); startPoll();
+  } else {
+    API.disconnect(db,nowSec(),'頁面進背景');
+    saveDb(); stopPoll();
+  }
+}
+function startPoll(){
+  stopPoll();
+  // 前景每 60 秒只重算本機資料，不發任何網路請求
+  timer=setInterval(function(){ if(document.visibilityState==='visible') render(); },60000);
+}
+function stopPoll(){ if(timer){ clearInterval(timer); timer=null; } }
+document.addEventListener('visibilitychange',onVisible);
+window.addEventListener('pagehide',function(){ API.disconnect(db,nowSec(),'頁面關閉'); saveDb(); });
+window.addEventListener('online',function(){ API.connect(db,nowSec(),'網路恢復'); saveDb(); render(); });
+window.addEventListener('offline',function(){ API.disconnect(db,nowSec(),'網路中斷'); saveDb(); render(); });
+
+loadDb();
+if(!storeOK){
+  $('#banner').hidden=false;
+  $('#banner').textContent='這個瀏覽器不允許本頁存檔（常見於直接開 file://）。資料只留在此分頁，請定期「匯出 JSON 備份」；或用 Chrome 開啟後「加到主畫面」會更穩。';
+}
+API.connect(db,nowSec(),'開啟');
+saveDb(); render(); startPoll();
+
+})();
+</script>
+</body>
+</html>
