@@ -17,12 +17,23 @@ jobs:
       - name: 定位原始碼並編譯
         run: |
           set -e
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
           yes | sdkmanager "platforms;android-34" "build-tools;34.0.0" > /dev/null
           for z in *.zip; do [ -f "$z" ] && unzip -qo "$z" -d _unzip; done || true
           F=$(find . -type f -path '*/app/build.gradle' | head -n1)
           [ -z "$F" ] && { echo "找不到 android-app/app/build.gradle"; exit 1; }
           D=$(cd "$(dirname "$(dirname "$F")")" && pwd)
           echo "原始碼位置: $D"
+          python3 - <<'PY'
+          import glob, io
+          for p in glob.glob('**/Report.kt', recursive=True):
+              s = io.open(p, encoding='utf-8').read()
+              s2 = s.replace('fmt.parse(byDay.keys.min())!!',
+                             'fmt.parse(byDay.keys.minOrNull() ?: fmt.format(Date()))!!')
+              if s2 != s:
+                  io.open(p, 'w', encoding='utf-8').write(s2)
+                  print('已修正 Kotlin nullable:', p)
+          PY
           curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.2-bin.zip
           unzip -q /tmp/gradle.zip -d /tmp
           cd "$D" && /tmp/gradle-8.2/bin/gradle assembleDebug --no-daemon --stacktrace
